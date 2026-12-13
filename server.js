@@ -41,18 +41,18 @@ a{color:#60a5fa}
 </head>
 <body>
 <main>
-<h1>IP Test Paneli</h1>
-<p>Bağlantı testi yapılır. Sunucunun gördüğü bağlantı adresi test kaydında saklanır.</p>
-<label><input type="checkbox" id="ok"> Test kaydına izin veriyorum.</label>
+<h1>Selamlasma yeri</h1>
+<p>Selamın aleyküm:).</p>
+<label><input type="checkbox" id="ok"> .</label>
 <br><br>
-<button onclick="test()">Testi başlat</button>
+<button onclick="test()">Aleyküm selam gel el sıkışalım</button>
 <p id="result"></p>
 <p><a href="/admin">Yönetici girişi</a></p>
 </main>
 <script>
 async function test(){
 if(!document.getElementById("ok").checked){
-alert("Önce onay vermelisin.");return;
+alert("El sıkışmamız gerek.");return;
 }
 const r=await fetch("/test",{method:"POST"});
 const d=await r.json();
