@@ -110,7 +110,8 @@ http.createServer((req, res) => {
     const list = records();
     const entry = {
       ip: req.socket.remoteAddress || "Bilinmiyor",
-      date: new Date().toLocaleString("tr-TR")
+      console.log("IP bağlantısı:", req.socket.remoteAddress);
+console.log("Cloudflare IP:", req.headers["cf-connecting-ip"] ? "Mevcut" : "Yok");
     };
     list.push(entry);
     fs.writeFileSync(DB, JSON.stringify(list, null, 2));
