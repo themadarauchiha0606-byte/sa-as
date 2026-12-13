@@ -1,12 +1,15 @@
 
-
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
 
 const PORT = process.env.PORT || 3000;
-const PASSWORD = process.env.ADMIN_PASSWORD || "Degistir123!";
+const PASSWORD = process.env.ADMIN_PASSWORD;
 const DB = path.join(__dirname, "visitors.json");
+
+if (!PASSWORD) {
+  throw new Error("ADMIN_PASSWORD Render ortamında ayarlanmalı.");
+}
 
 function records() {
   try {
@@ -25,7 +28,8 @@ function json(res, status, data) {
 
 const home = `<!DOCTYPE html>
 <html lang="tr">
-<head><meta charset="UTF-8">
+<head>
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>IP Test</title>
 <style>
@@ -33,12 +37,15 @@ body{background:#0b1020;color:white;font-family:Arial;text-align:center;padding:
 main{max-width:500px;margin:50px auto;background:#17223b;padding:25px;border-radius:15px}
 button{padding:13px 25px;background:#2563eb;color:white;border:0;border-radius:8px;cursor:pointer}
 a{color:#60a5fa}
-</style></head>
-<body><main>
+</style>
+</head>
+<body>
+<main>
 <h1>IP Test Paneli</h1>
-<p>Selamın aleyküm nasılsın?</p>
-<label><input type="checkbox" id="ok"> Aleyküm selam</label><br><br>
-<button onclick="test()">El sıkışalım gel</button>
+<p>Bağlantı testi yapılır. Sunucunun gördüğü bağlantı adresi test kaydında saklanır.</p>
+<label><input type="checkbox" id="ok"> Test kaydına izin veriyorum.</label>
+<br><br>
+<button onclick="test()">Testi başlat</button>
 <p id="result"></p>
 <p><a href="/admin">Yönetici girişi</a></p>
 </main>
@@ -50,13 +57,16 @@ alert("Önce onay vermelisin.");return;
 const r=await fetch("/test",{method:"POST"});
 const d=await r.json();
 document.getElementById("result").textContent=
-r.ok?"Test tamamlandı. IP: "+d.ip:"Test başarısız.";
+r.ok?"Test tamamlandı. Bağlantı: "+d.connection:"Test başarısız.";
 }
-</script></body></html>`;
+</script>
+</body>
+</html>`;
 
 const admin = `<!DOCTYPE html>
 <html lang="tr">
-<head><meta charset="UTF-8">
+<head>
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Yönetici Paneli</title>
 <style>
@@ -67,8 +77,10 @@ button{background:#2563eb;color:white;border:0;cursor:pointer}
 input{background:#0b1020;color:white;border:1px solid #475569}
 table{width:100%;margin-top:20px;border-collapse:collapse}
 td,th{padding:12px;border-bottom:1px solid #475569;text-align:left}
-</style></head>
-<body><main>
+</style>
+</head>
+<body>
+<main>
 <h1>Yönetici Paneli</h1>
 <p>Yönetici şifreni gir.</p>
 <input id="pw" type="password" placeholder="Yönetici şifresi">
@@ -87,13 +99,26 @@ document.getElementById("msg").textContent="Şifre hatalı.";
 return;
 }
 document.getElementById("msg").textContent="Giriş başarılı!";
-document.getElementById("records").innerHTML=
-"<h2>Test kayıtları</h2><table><tr><th>IP</th><th>Tarih</th></tr>"+
-d.map(x=>"<tr><td></td><td></td></tr>").map((row,i)=>
-"<tr><td>"+d[i].ip+"</td><td>"+d[i].date+"</td></tr>"
-).join("")+"</table>";
+document.getElementById("records").textContent="";
+const h=document.createElement("h2");
+h.textContent="Test kayıtları";
+document.getElementById("records").appendChild(h);
+const table=document.createElement("table");
+table.innerHTML="<tr><th>Bağlantı</th><th>Tarih</th></tr>";
+d.forEach(x=>{
+const tr=document.createElement("tr");
+[x.connection,x.date].forEach(value=>{
+const td=document.createElement("td");
+td.textContent=value;
+tr.appendChild(td);
+});
+table.appendChild(tr);
+});
+document.getElementById("records").appendChild(table);
 }
-</script></body></html>`;
+</script>
+</body>
+</html>`;
 
 http.createServer((req, res) => {
   if (req.method === "GET" && req.url === "/") {
@@ -109,8 +134,8 @@ http.createServer((req, res) => {
   if (req.method === "POST" && req.url === "/test") {
     const list = records();
     const entry = {
-      ip: req.socket.remoteAddress || "Bilinmiyor",
-    date: new Date().toLocaleString("tr-TR")
+      connection: req.socket.remoteAddress || "Bilinmiyor",
+      date: new Date().toLocaleString("tr-TR")
     };
     list.push(entry);
     fs.writeFileSync(DB, JSON.stringify(list, null, 2));
@@ -127,5 +152,5 @@ http.createServer((req, res) => {
   res.writeHead(404);
   res.end("Bulunamadı");
 }).listen(PORT, "0.0.0.0", () => {
-  console.log("Site: http://localhost:" + PORT);
+  console.log("Site çalışıyor. Port:", PORT);
 });
